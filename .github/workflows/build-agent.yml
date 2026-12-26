@@ -1,0 +1,49 @@
+name: Build agent installer
+
+# Builds the PC agent installer on Windows and installs it once to check it. Release calls this too.
+
+on:
+  push:
+    paths:
+      - "pc-agent/**"
+      - ".github/workflows/build-agent.yml"
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agent:
+    # This image comes with Inno Setup 6.
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" pc-agent\installer\PcRemoteAgent.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      # Windows PowerShell, like on a user's PC.
+      - name: Install it and check version and update address
+        shell: powershell
+        timeout-minutes: 5
+        run: |
+          $setup = @(Get-Item dist\PcRemoteAgent-Setup-*.exe)
+          if ($setup.Count -ne 1) { throw "Expected one installer, found $($setup.Count)" }
+          $p = Start-Process $setup[0].FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /TASKS=""' -Wait -PassThru
+          if ($p.ExitCode) { throw "Setup exited with $($p.ExitCode)" }
+          . "$env:ProgramFiles\PC Remote Agent\agent-common.ps1"
+          $version = Get-AgentVersion
+          if ($setup[0].Name -ne "PcRemoteAgent-Setup-$version.exe") { throw "Installed version is '$version'" }
+          if (-not (Get-LatestRelease).agent.version) { throw "No release info at $ReleaseBase" }
+          Write-Host "Installed $version, updates from $ReleaseBase"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc-remote-agent
+          path: dist/PcRemoteAgent-Setup-*.exe
+          if-no-files-found: error
