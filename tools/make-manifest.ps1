@@ -1,6 +1,6 @@
 <#
   Writes latest.json for a GitHub release. The phone app and the PC tray read it from
-    https://github.com/WRL-SPR/pc-remote/releases/latest/download/latest.json
+    https://github.com/jinquell/pc-remote/releases/latest/download/latest.json
   to find out about new versions, show the release notes and check the downloaded file's SHA-256.
 
   Every release must attach latest.json together with PcRemote.apk and the PcRemoteAgent setup.

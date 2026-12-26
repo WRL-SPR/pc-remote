@@ -2,11 +2,8 @@ name: Release
 
 # Publishes a GitHub release from main: the signed app APK, the PC agent installer and latest.json,
 # which the phone app and the PC tray read to find updates.
-# Run it from Actions → Release → Run workflow after bumping versionCode/versionName.
-#
-# The agent installer is built on Windows (Inno Setup), so it is not built here: the installer for
-# the agent version in PcRemoteAgent.iss is copied from the current latest release. When the agent
-# version changes, publish that release by hand as before (README §6).
+# Run it from Actions → Release → Run workflow after bumping versionCode/versionName, and AppVersion
+# in PcRemoteAgent.iss if the agent changed: PCs only update to a higher agent version.
 
 on:
   workflow_dispatch:
@@ -24,7 +21,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  agent:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-agent.yml
+
   release:
+    needs: agent
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -50,12 +53,10 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "agent=$agent" >> "$GITHUB_OUTPUT"
 
-      - name: Agent installer from the latest release
-        run: |
-          mkdir -p dist
-          file="PcRemoteAgent-Setup-${{ steps.v.outputs.agent }}.exe"
-          gh release download --pattern "$file" --dir dist || {
-            echo "::error::최신 릴리스에 $file 이 없습니다. 에이전트 버전이 바뀌었다면 Windows에서 빌드해 직접 릴리스하세요."; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          name: pc-remote-agent
+          path: dist
 
       - uses: actions/setup-java@v4
         with:
