@@ -40,7 +40,7 @@ function Get-AgentVersion {
 # ---------- updates ----------
 # Each GitHub release carries latest.json (see tools/make-manifest.ps1) with the newest versions,
 # release notes and SHA-256 of the files.
-$ReleaseBase = 'https://github.com/WRL-SPR/pc-remote/releases/latest/download'
+$ReleaseBase = 'https://github.com/jinquell/pc-remote/releases/latest/download'
 
 function Get-LatestRelease {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12

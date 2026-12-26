@@ -25,7 +25,7 @@ data class ReleaseInfo(
 )
 
 object Updates {
-    private const val BASE = "https://github.com/WRL-SPR/pc-remote/releases/latest/download"
+    private const val BASE = "https://github.com/jinquell/pc-remote/releases/latest/download"
 
     fun installedVersionName(context: Context): String =
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
