@@ -40,7 +40,7 @@ class PcStore(context: Context) {
     private val prefs = context.getSharedPreferences("pcs", Context.MODE_PRIVATE)
 
     init {
-        // Up to 1.5.0 the router password was stored as plain text.
+        // Up to 1.5.1 the router password was stored as plain text.
         val stored = JSONArray(prefs.getString("list", "[]"))
         if ((0 until stored.length()).any { stored.getJSONObject(it).optString("routerPw").isNotEmpty() }) save(load())
     }
