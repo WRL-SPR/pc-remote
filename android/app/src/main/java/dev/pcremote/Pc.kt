@@ -22,6 +22,7 @@ data class Pc(
     /** ipTIME HTTPS remote-management port, reached through [wolTarget]; 0 = router WOL not used. */
     val routerPort: Int = 0,
     val routerId: String = "",
+    /** Stored encrypted (see [SecretBox]). */
     val routerPw: String = "",
     /** SHA-256 of the router's self-signed certificate, pinned on first use. */
     val routerPin: String = "",
@@ -37,6 +38,12 @@ data class Pc(
 
 class PcStore(context: Context) {
     private val prefs = context.getSharedPreferences("pcs", Context.MODE_PRIVATE)
+
+    init {
+        // Up to 1.5.0 the router password was stored as plain text.
+        val stored = JSONArray(prefs.getString("list", "[]"))
+        if ((0 until stored.length()).any { stored.getJSONObject(it).optString("routerPw").isNotEmpty() }) save(load())
+    }
 
     fun load(): List<Pc> {
         val arr = JSONArray(prefs.getString("list", "[]"))
@@ -81,8 +88,13 @@ class PcStore(context: Context) {
         .put("remoteAgentPort", remoteAgentPort)
         .put("routerPort", routerPort)
         .put("routerId", routerId)
-        .put("routerPw", routerPw)
         .put("routerPin", routerPin)
+        .apply {
+            if (routerPw.isEmpty()) return@apply
+            // If the Keystore fails, keep the password readable instead of losing it; the next start retries.
+            val sealed = SecretBox.seal(routerPw)
+            if (sealed != null) put("routerPwSealed", sealed) else put("routerPw", routerPw)
+        }
 
     /** Keeps the router certificate seen on the first successful router WOL. */
     fun setRouterPin(pcId: String, pin: String) {
@@ -103,7 +115,8 @@ class PcStore(context: Context) {
         remoteAgentPort = optInt("remoteAgentPort", 0),
         routerPort = optInt("routerPort", 0),
         routerId = optString("routerId"),
-        routerPw = optString("routerPw"),
+        routerPw = optString("routerPwSealed").takeIf { it.isNotEmpty() }?.let { SecretBox.open(it).orEmpty() }
+            ?: optString("routerPw"),
         routerPin = optString("routerPin"),
     )
 }

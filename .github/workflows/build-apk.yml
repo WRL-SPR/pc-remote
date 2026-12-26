@@ -20,6 +20,9 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Test password encryption
+        run: gradle testDebugUnitTest --tests "dev.pcremote.SecretBoxTest"
+
       # Release signing key from the repository secrets (Settings → Secrets and variables → Actions):
       # KEYSTORE_BASE64 (the .jks file, base64), KEYSTORE_PASSWORD, KEY_ALIAS.
       # Without them (e.g. a fork) a debug APK is built instead.
